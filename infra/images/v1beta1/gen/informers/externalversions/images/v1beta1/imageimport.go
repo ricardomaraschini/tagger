@@ -28,16 +28,45 @@ import (
 
 	v1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	runtime "k8s.io/apimachinery/pkg/runtime"
+	schema "k8s.io/apimachinery/pkg/runtime/schema"
 	watch "k8s.io/apimachinery/pkg/watch"
 	cache "k8s.io/client-go/tools/cache"
 )
 
 // ImageImportInformer provides access to a shared informer and lister for
-// ImageImports.
+// ImageImports. Prefer using the type-safe variant (see [TypedImageImportInformer]).
 type ImageImportInformer interface {
 	Informer() cache.SharedIndexInformer
 	Lister() imagesv1beta1.ImageImportLister
 }
+
+// TypedImageImportInformer provides access to a shared informer and lister for
+// ImageImports, including the type-safe TypedInformer variant.
+// It is a superset of ImageImportInformer.
+type TypedImageImportInformer interface {
+	Informer() cache.SharedIndexInformer
+	TypedInformer() ImageImportIndexInformer
+	Lister() imagesv1beta1.ImageImportLister
+}
+
+// ImageImportIndexInformer is a wrapper around the underlying [cache.SharedIndexInformer]
+// with type-safe variants of several methods.
+type ImageImportIndexInformer cache.TypedSharedIndexInformer[*infraimagesv1beta1.ImageImport]
+
+// ImageImportHandlerFuncs is a specialization of [cache.TypedResourceEventHandlerFuncs] for ImageImport.
+type ImageImportHandlerFuncs = cache.TypedResourceEventHandlerFuncs[*infraimagesv1beta1.ImageImport]
+
+// ImageImportDetailedHandlerFuncs is a specialization of [cache.TypedResourceEventHandlerDetailedFuncs] for ImageImport.
+type ImageImportDetailedHandlerFuncs = cache.TypedResourceEventHandlerDetailedFuncs[*infraimagesv1beta1.ImageImport]
+
+// ImageImportFilteringHandler is a specialization of [cache.TypedFilteringResourceEventHandler] for ImageImport.
+type ImageImportFilteringHandler = cache.TypedFilteringResourceEventHandler[*infraimagesv1beta1.ImageImport]
+
+// ImageImportIndexers is a specialization of [cache.TypedIndexers] for ImageImport.
+type ImageImportIndexers = cache.TypedIndexers[*infraimagesv1beta1.ImageImport]
+
+// DeletedImageImport is a specialization of [cache.DeletedObject] for ImageImport.
+type DeletedImageImport = cache.DeletedObject[*infraimagesv1beta1.ImageImport]
 
 type imageImportInformer struct {
 	factory          internalinterfaces.SharedInformerFactory
@@ -48,55 +77,132 @@ type imageImportInformer struct {
 // NewImageImportInformer constructs a new informer for ImageImport type.
 // Always prefer using an informer factory to get a shared informer instead of getting an independent
 // one. This reduces memory footprint and number of connections to the server.
+// If you really need an independent one, prefer using the type-safe variant (see [NewTypedImageImportInformer]).
 func NewImageImportInformer(client versioned.Interface, namespace string, resyncPeriod time.Duration, indexers cache.Indexers) cache.SharedIndexInformer {
-	return NewFilteredImageImportInformer(client, namespace, resyncPeriod, indexers, nil)
+	return NewImageImportInformerWithOptions(client, namespace, internalinterfaces.InformerOptions{ResyncPeriod: resyncPeriod, Indexers: indexers})
+}
+
+// NewTypedImageImportInformer constructs a new informer for ImageImport type.
+// Always prefer using an informer factory to get a shared informer instead of getting an independent
+// one. This reduces memory footprint and number of connections to the server.
+func NewTypedImageImportInformer(client versioned.Interface, namespace string, resyncPeriod time.Duration, indexers ImageImportIndexers) ImageImportIndexInformer {
+	return NewTypedImageImportInformerWithOptions(client, namespace, internalinterfaces.InformerOptions{ResyncPeriod: resyncPeriod, Indexers: cache.TypedIndexersToIndexers(indexers)})
 }
 
 // NewFilteredImageImportInformer constructs a new informer for ImageImport type.
 // Always prefer using an informer factory to get a shared informer instead of getting an independent
 // one. This reduces memory footprint and number of connections to the server.
+// If you really need an independent one, prefer using the type-safe variant (see [NewTypedFilteredImageImportInformer]).
 func NewFilteredImageImportInformer(client versioned.Interface, namespace string, resyncPeriod time.Duration, indexers cache.Indexers, tweakListOptions internalinterfaces.TweakListOptionsFunc) cache.SharedIndexInformer {
-	return cache.NewSharedIndexInformer(
+	return NewTypedImageImportInformerWithOptions(client, namespace, internalinterfaces.InformerOptions{ResyncPeriod: resyncPeriod, Indexers: indexers, TweakListOptions: tweakListOptions})
+}
+
+// NewTypedFilteredImageImportInformer constructs a new informer for ImageImport type.
+// Always prefer using an informer factory to get a shared informer instead of getting an independent
+// one. This reduces memory footprint and number of connections to the server.
+func NewTypedFilteredImageImportInformer(client versioned.Interface, namespace string, resyncPeriod time.Duration, indexers ImageImportIndexers, tweakListOptions internalinterfaces.TweakListOptionsFunc) ImageImportIndexInformer {
+	return NewTypedImageImportInformerWithOptions(client, namespace, internalinterfaces.InformerOptions{ResyncPeriod: resyncPeriod, Indexers: cache.TypedIndexersToIndexers(indexers), TweakListOptions: tweakListOptions})
+}
+
+// NewImageImportInformerWithOptions constructs a new informer for ImageImport type with additional options.
+// Always prefer using an informer factory to get a shared informer instead of getting an independent
+// one. This reduces memory footprint and number of connections to the server.
+// If you really need an independent one, prefer using the type-safe variant (see [NewTypedImageImportInformerWithOptions]).
+func NewImageImportInformerWithOptions(client versioned.Interface, namespace string, options internalinterfaces.InformerOptions) cache.SharedIndexInformer {
+	return NewTypedImageImportInformerWithOptions(client, namespace, options)
+}
+
+// NewTypedImageImportInformerWithOptions constructs a new informer for ImageImport type with additional options.
+// Always prefer using an informer factory to get a shared informer instead of getting an independent
+// one. This reduces memory footprint and number of connections to the server.
+func NewTypedImageImportInformerWithOptions(client versioned.Interface, namespace string, options internalinterfaces.InformerOptions) ImageImportIndexInformer {
+	gvr := schema.GroupVersionResource{Group: "tagger.dev", Version: "v1beta1", Resource: "imageimports"}
+	identifier := options.InformerName.WithResource(gvr)
+	tweakListOptions := options.TweakListOptions
+	return cache.NewTypedSharedIndexInformer[*infraimagesv1beta1.ImageImport](cache.NewSharedIndexInformerWithOptions(
 		cache.ToListWatcherWithWatchListSemantics(&cache.ListWatch{
-			ListFunc: func(options v1.ListOptions) (runtime.Object, error) {
+			ListFunc: func(opts v1.ListOptions) (runtime.Object, error) {
 				if tweakListOptions != nil {
-					tweakListOptions(&options)
+					tweakListOptions(&opts)
 				}
-				return client.TaggerV1beta1().ImageImports(namespace).List(context.Background(), options)
+				return client.TaggerV1beta1().ImageImports(namespace).List(context.Background(), opts)
 			},
-			WatchFunc: func(options v1.ListOptions) (watch.Interface, error) {
+			WatchFunc: func(opts v1.ListOptions) (watch.Interface, error) {
 				if tweakListOptions != nil {
-					tweakListOptions(&options)
+					tweakListOptions(&opts)
 				}
-				return client.TaggerV1beta1().ImageImports(namespace).Watch(context.Background(), options)
+				return client.TaggerV1beta1().ImageImports(namespace).Watch(context.Background(), opts)
 			},
-			ListWithContextFunc: func(ctx context.Context, options v1.ListOptions) (runtime.Object, error) {
+			ListWithContextFunc: func(ctx context.Context, opts v1.ListOptions) (runtime.Object, error) {
 				if tweakListOptions != nil {
-					tweakListOptions(&options)
+					tweakListOptions(&opts)
 				}
-				return client.TaggerV1beta1().ImageImports(namespace).List(ctx, options)
+				return client.TaggerV1beta1().ImageImports(namespace).List(ctx, opts)
 			},
-			WatchFuncWithContext: func(ctx context.Context, options v1.ListOptions) (watch.Interface, error) {
+			WatchFuncWithContext: func(ctx context.Context, opts v1.ListOptions) (watch.Interface, error) {
 				if tweakListOptions != nil {
-					tweakListOptions(&options)
+					tweakListOptions(&opts)
 				}
-				return client.TaggerV1beta1().ImageImports(namespace).Watch(ctx, options)
+				return client.TaggerV1beta1().ImageImports(namespace).Watch(ctx, opts)
 			},
 		}, client),
 		&infraimagesv1beta1.ImageImport{},
-		resyncPeriod,
-		indexers,
-	)
+		cache.SharedIndexInformerOptions{
+			ResyncPeriod: options.ResyncPeriod,
+			Indexers:     options.Indexers,
+			Identifier:   identifier,
+		},
+	))
 }
 
 func (f *imageImportInformer) defaultInformer(client versioned.Interface, resyncPeriod time.Duration) cache.SharedIndexInformer {
-	return NewFilteredImageImportInformer(client, f.namespace, resyncPeriod, cache.Indexers{cache.NamespaceIndex: cache.MetaNamespaceIndexFunc}, f.tweakListOptions)
+	return NewTypedImageImportInformerWithOptions(client, f.namespace, internalinterfaces.InformerOptions{ResyncPeriod: resyncPeriod, Indexers: cache.Indexers{cache.NamespaceIndex: cache.MetaNamespaceIndexFunc}, InformerName: f.factory.InformerName(), TweakListOptions: f.tweakListOptions})
 }
 
 func (f *imageImportInformer) Informer() cache.SharedIndexInformer {
-	return f.factory.InformerFor(&infraimagesv1beta1.ImageImport{}, f.defaultInformer)
+	return f.TypedInformer()
+}
+
+func (f *imageImportInformer) TypedInformer() ImageImportIndexInformer {
+	return cache.NewTypedSharedIndexInformer[*infraimagesv1beta1.ImageImport](f.factory.InformerFor(&infraimagesv1beta1.ImageImport{}, f.defaultInformer))
 }
 
 func (f *imageImportInformer) Lister() imagesv1beta1.ImageImportLister {
 	return imagesv1beta1.NewImageImportLister(f.Informer().GetIndexer())
+}
+
+// ToTypedImageImportInformer converts an untyped informer into a TypedImageImportInformer.
+//
+// WARNING: this conversion is only safe if the informer handles objects of type
+// *ImageImport. If that is not the case, calling type-safe methods of the returned
+// TypedImageImportInformer leads to runtime panics. A safer alternative is to pass
+// around a TypedImageImportInformer instances that was obtained from a
+// SharedInformerFactory.
+func ToTypedImageImportInformer(informer ImageImportInformer) TypedImageImportInformer {
+	if informer, ok := informer.(TypedImageImportInformer); ok {
+		return informer
+	}
+	return &imageImportTypedInformerAdapter{informer}
+}
+
+type imageImportTypedInformerAdapter struct {
+	ImageImportInformer
+}
+
+func (a *imageImportTypedInformerAdapter) TypedInformer() ImageImportIndexInformer {
+	return cache.NewTypedSharedIndexInformer[*infraimagesv1beta1.ImageImport](a.Informer())
+}
+
+// ToImageImportIndexInformer converts an untyped informer into a ImageImportIndexInformer.
+//
+// WARNING: this conversion is only safe if the informer handles objects of type
+// *ImageImport. If that is not the case, calling type-safe methods of the returned
+// ImageImportIndexInformer leads to runtime panics. A safer alternative is to pass
+// around a ImageImportIndexInformer instances that was obtained from a
+// SharedInformerFactory.
+func ToImageImportIndexInformer(informer cache.SharedIndexInformer) ImageImportIndexInformer {
+	if informer, ok := informer.(ImageImportIndexInformer); ok {
+		return informer
+	}
+	return cache.NewTypedSharedIndexInformer[*infraimagesv1beta1.ImageImport](informer)
 }

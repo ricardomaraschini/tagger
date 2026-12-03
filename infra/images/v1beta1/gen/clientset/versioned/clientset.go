@@ -29,7 +29,7 @@ import (
 )
 
 type Interface interface {
-	Discovery() discovery.DiscoveryInterface
+	Discovery() discovery.DiscoveryInterfaces
 	TaggerV1beta1() taggerv1beta1.TaggerV1beta1Interface
 }
 
@@ -45,7 +45,7 @@ func (c *Clientset) TaggerV1beta1() taggerv1beta1.TaggerV1beta1Interface {
 }
 
 // Discovery retrieves the DiscoveryClient
-func (c *Clientset) Discovery() discovery.DiscoveryInterface {
+func (c *Clientset) Discovery() discovery.DiscoveryInterfaces {
 	if c == nil {
 		return nil
 	}
