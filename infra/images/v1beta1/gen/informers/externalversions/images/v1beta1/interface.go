@@ -25,9 +25,9 @@ import (
 // Interface provides access to all the informers in this group version.
 type Interface interface {
 	// Images returns a ImageInformer.
-	Images() ImageInformer
+	Images() TypedImageInformer
 	// ImageImports returns a ImageImportInformer.
-	ImageImports() ImageImportInformer
+	ImageImports() TypedImageImportInformer
 }
 
 type version struct {
@@ -41,12 +41,12 @@ func New(f internalinterfaces.SharedInformerFactory, namespace string, tweakList
 	return &version{factory: f, namespace: namespace, tweakListOptions: tweakListOptions}
 }
 
-// Images returns a ImageInformer.
-func (v *version) Images() ImageInformer {
+// Images returns a TypedImageInformer.
+func (v *version) Images() TypedImageInformer {
 	return &imageInformer{factory: v.factory, namespace: v.namespace, tweakListOptions: v.tweakListOptions}
 }
 
-// ImageImports returns a ImageImportInformer.
-func (v *version) ImageImports() ImageImportInformer {
+// ImageImports returns a TypedImageImportInformer.
+func (v *version) ImageImports() TypedImageImportInformer {
 	return &imageImportInformer{factory: v.factory, namespace: v.namespace, tweakListOptions: v.tweakListOptions}
 }
