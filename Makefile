@@ -70,3 +70,7 @@ create-test-cluster:
 .PHONY: deploy-from-source
 deploy-from-source: image
 	IMAGE=$(IMAGE) ./hack/deploy-from-source.sh
+
+.PHONY: staticcheck
+staticcheck:
+	go tool staticcheck $(shell go list ./... | grep -v 'v1beta1/gen')
