@@ -41,7 +41,7 @@ jobs:
 
     - name: Run static check
       run: |-
-        go tool staticcheck ./...
+        make staticcheck
 
   unit:
     name: Unit tests
